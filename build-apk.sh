@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds PhoneSimulator.apk from web/ + android/ with the Android build-tools
+# Builds ZeoPhone.apk from web/ + android/ with the Android build-tools
 # directly (aapt2 -> javac -> d8 -> zipalign -> apksigner), so no Gradle needed.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -12,7 +12,7 @@ export JAVA_HOME="${JAVA_HOME:-$HOME/jdk}"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 OUT="$ROOT/android/build"
-APK="$ROOT/PhoneSimulator.apk"
+APK="$ROOT/ZeoPhone.apk"
 KS="$ROOT/android/debug.keystore"
 
 [ -x "$BT/aapt2" ] || { echo "error: aapt2 not found at $BT (set ANDROID_SDK_ROOT)"; exit 1; }

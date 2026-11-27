@@ -3,111 +3,173 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-<meta name="theme-color" content="#05060a" />
+<meta name="theme-color" content="#01061a" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>Nova One — Phone Simulator</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' fill='%230B1020'/%3E%3Crect x='32' y='16' width='44' height='76' rx='12' fill='%236C8CFF'/%3E%3Crect x='37' y='27' width='34' height='50' rx='4' fill='%230E1428'/%3E%3C/svg%3E" />
+<meta name="description" content="Zeo Phone — Xz11 Ultra emulator running Zeo OS 5.5." />
+<title>Zeo Phone — Xz11 Ultra Emulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a2272'/%3E%3Cpath d='M9 10h14L9 22h14' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24.5' cy='7.5' r='2.2' fill='%2334e0ff'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="stage">
+  <main class="stage" id="stage">
     <div class="device" id="device">
-      <div class="screen" id="screen" data-wall="aurora" data-mode="dark">
+      <span class="hw-btn hw-vol" aria-hidden="true"></span>
+      <span class="hw-btn hw-pwr" aria-hidden="true"></span>
+      <div class="screen" id="screen" data-wall="midnight" data-mode="dark">
 
-        <div class="wall"></div>
-        <div class="notch" aria-hidden="true"></div>
+        <div class="wall" aria-hidden="true"></div>
+        <div class="wall-light" aria-hidden="true"></div>
 
         <!-- status bar -->
         <header class="statusbar" id="statusbar">
           <div class="sb-left"><span id="sbTime">9:41</span></div>
           <div class="sb-right">
             <svg class="sb-ic" viewBox="0 0 20 14" aria-hidden="true">
-              <rect x="0" y="9" width="3" height="5" rx="1" fill="currentColor"/>
-              <rect x="4.8" y="6.5" width="3" height="7.5" rx="1" fill="currentColor"/>
-              <rect x="9.6" y="3.8" width="3" height="10.2" rx="1" fill="currentColor"/>
-              <rect x="14.4" y="1" width="3" height="13" rx="1" fill="currentColor" opacity=".35"/>
+              <rect x="0" y="9" width="3" height="5" rx="1" fill="currentColor" />
+              <rect x="4.8" y="6.5" width="3" height="7.5" rx="1" fill="currentColor" />
+              <rect x="9.6" y="3.8" width="3" height="10.2" rx="1" fill="currentColor" />
+              <rect x="14.4" y="1" width="3" height="13" rx="1" fill="currentColor" opacity=".32" />
             </svg>
             <span class="sb-net" id="sbNet">5G</span>
-            <span class="batt" title="Battery">
-              <span class="batt-shell"><span class="batt-level" id="battLevel"></span></span>
-              <span class="batt-nub"></span>
-            </span>
-            <span id="battPct">87%</span>
+            <span class="batt" aria-hidden="true"><span class="batt-shell"><span class="batt-level" id="battLevel"></span></span><span class="batt-nub"></span></span>
+            <span class="sb-pct" id="battPct">87%</span>
           </div>
         </header>
 
+        <!-- Zeo Island -->
+        <div class="island" id="island">
+          <button class="island-pill" id="islandPill" aria-expanded="false" aria-label="Zeo Island">
+            <span class="ip-cam" aria-hidden="true"></span>
+            <span class="ip-glyph" id="ipGlyph" aria-hidden="true"></span>
+            <span class="ip-title" id="ipTitle">Zeo Island</span>
+            <span class="ip-meter" id="ipMeter" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <div class="island-panel" id="islandPanel">
+            <div class="ie-top">
+              <span class="ie-kicker" id="ieKicker">Live activity</span>
+              <button class="ie-close" id="ieClose" aria-label="Collapse">&times;</button>
+            </div>
+            <div class="ie-main">
+              <span class="ie-ico" id="ieIco"></span>
+              <div class="ie-copy"><b id="ieTitle">Zeo Island</b><small id="ieSub">Nothing live right now</small></div>
+              <button class="ie-action" id="ieAction">Open</button>
+            </div>
+            <div class="ie-bar" id="ieBar"><i></i></div>
+            <div class="ie-foot" id="ieFoot"></div>
+          </div>
+        </div>
+
         <!-- lock screen -->
-        <section class="layer lockscreen" id="lockscreen">
-          <div class="lock-top">
-            <div class="lock-time" id="lockTime">9:41</div>
-            <div class="lock-date" id="lockDate">Thursday, November 27</div>
+        <section class="lock" id="lockscreen">
+          <div class="lk-brand">Zeo OS <i>5.5</i></div>
+          <div class="lk-clock">
+            <div class="lk-time" id="lockTime">9:41</div>
+            <div class="lk-date" id="lockDate">Thursday, 27 November</div>
           </div>
 
-          <div class="lock-notif">
-            <div class="notif-badge">N</div>
-            <div class="notif-body">
-              <div class="notif-title">Phone Simulator <span>now</span></div>
-              <p>Welcome to your Nova One. Swipe up to unlock.</p>
+          <div class="lk-widgets">
+            <div class="glass w-card">
+              <span class="w-k">Next up</span>
+              <b>Zeo OS keynote</b>
+              <small>Today · 10:00 · Zeo Hall</small>
+            </div>
+            <div class="glass w-card">
+              <span class="w-k">ZecaLink</span>
+              <b>ZTX 7900</b>
+              <small>Workstation connected</small>
+              <div class="w-signal"><i></i><i></i><i></i><i></i></div>
             </div>
           </div>
 
-          <div class="lock-bottom">
-            <button class="lock-hint" id="lockHint">
-              <span class="lock-chev">&#8963;</span>
-              Swipe up to unlock
-            </button>
+          <div class="glass lk-note">
+            <span class="ln-ico" data-ic="sparkle"></span>
+            <div><b>Zeo AI</b><small>Two focus blocks before 18:00. Your day is clear.</small></div>
+          </div>
+
+          <div class="lk-notifs">
+            <div class="glass notif">
+              <span class="nf-ico" style="background:linear-gradient(150deg,#43e08a,#0e9a58)" data-ic="message"></span>
+              <div><b>Messages <em>now</em></b><p>Maya: the new place on 5th 🙌</p></div>
+            </div>
+            <div class="glass notif slim">
+              <span class="nf-ico" style="background:linear-gradient(150deg,#5b9bff,#1a55ff)" data-ic="download"></span>
+              <div><b>Zeo OS 5.5 <em>ready</em></b><p>Liquid Glass, Zeo Island 2.0 and ZecaLink.</p></div>
+            </div>
+          </div>
+
+          <div class="lk-bottom">
+            <button class="lk-round" id="lkTorch" aria-label="Flashlight" data-ic="flashlight"></button>
+            <button class="lk-hint" id="lockHint"><span class="chev">&#8963;</span>Swipe up to unlock</button>
+            <button class="lk-round" id="lkCam" aria-label="Camera" data-ic="camera"></button>
           </div>
         </section>
 
         <!-- home screen -->
-        <section class="layer home" id="home">
-          <div class="home-widget">
-            <div class="hw-time" id="homeTime">9:41</div>
-            <div class="hw-date" id="homeDate">Thursday, November 27</div>
-            <div class="hw-weather"><span class="hw-sun">&#9728;</span> 21&deg; &middot; Clear &middot; Nova City</div>
+        <section class="home" id="home">
+          <div class="hm-head">
+            <div class="glass hm-clock">
+              <div class="hw-time" id="homeTime">9:41</div>
+              <div class="hw-meta" id="homeWeather">21° · Clear · Zeo City</div>
+              <div class="hw-line"><span class="hw-dot"></span>ZTX 7900 Mobile · 5G</div>
+            </div>
+            <button class="glass hm-ai" id="aiHint">
+              <span class="ha-ico" data-ic="sparkle"></span>
+              <b>Zeo AI</b>
+              <small>Focus block in 20 min</small>
+            </button>
           </div>
           <div class="app-grid" id="appGrid"></div>
-          <div class="dock" id="dock"></div>
+          <div class="page-dots" aria-hidden="true"><i class="on"></i><i></i></div>
+          <div class="dock glass" id="dock"></div>
         </section>
 
-        <!-- apps -->
+        <!-- app host -->
         <div class="app-host" id="apphost"></div>
 
-        <!-- control center -->
-        <div class="control-center" id="controlCenter">
-          <div class="cc-head">
-            <span>Control Center</span>
-            <button class="cc-done" id="ccClose">Done</button>
-          </div>
-          <div class="cc-tiles">
-            <button class="cc-tile on" data-toggle="wifi">
-              <span class="cc-ico" data-ico="wifi"></span><span class="cc-label">Wi-Fi</span>
-            </button>
-            <button class="cc-tile" data-toggle="bt">
-              <span class="cc-ico" data-ico="bluetooth"></span><span class="cc-label">Bluetooth</span>
-            </button>
-            <button class="cc-tile" data-toggle="airplane">
-              <span class="cc-ico" data-ico="airplane"></span><span class="cc-label">Airplane</span>
-            </button>
-            <button class="cc-tile" data-toggle="dnd">
-              <span class="cc-ico" data-ico="moon"></span><span class="cc-label">Focus</span>
-            </button>
-          </div>
-          <div class="cc-sliders">
-            <label class="cc-slider"><span>Brightness</span><input type="range" id="brightRange" min="15" max="100" value="100" /></label>
-            <label class="cc-slider"><span>Volume</span><input type="range" id="volRange" min="0" max="100" value="60" /></label>
-          </div>
-          <div class="cc-foot">
-            <span id="ccBattery">87% &middot; 1 day left</span>
-            <span id="ccCarrier">NovaNet 5G</span>
-          </div>
+        <!-- app switcher -->
+        <div class="switcher" id="switcher">
+          <div class="sw-head"><b>App switcher</b><span>Swipe a card up to close it</span></div>
+          <div class="sw-track" id="swTrack"></div>
         </div>
 
-        <div class="app-shade" id="appShade"></div>
+        <!-- control center -->
+        <div class="cc" id="controlCenter" aria-hidden="true">
+          <div class="cc-grab" aria-hidden="true"></div>
+          <div class="cc-top">
+            <span class="cc-title">Control Center</span>
+            <button class="cc-done" id="ccClose">Done</button>
+          </div>
+          <div class="cc-conn" id="ccConn">
+            <button class="cc-tile on" data-toggle="wifi" data-ic="wifi"><b>Wi-Fi</b><small>ZeoNet Home</small></button>
+            <button class="cc-tile" data-toggle="bt" data-ic="bluetooth"><b>Bluetooth</b><small>Zivo Buds x2</small></button>
+            <button class="cc-tile" data-toggle="airplane" data-ic="airplane"><b>Airplane</b><small>Off</small></button>
+            <button class="cc-tile" data-toggle="dnd" data-ic="moon"><b>Focus</b><small>Off</small></button>
+          </div>
+          <div class="cc-sliders">
+            <label class="cc-slider"><span data-ic="sun">Brightness</span><input type="range" id="brightRange" min="20" max="100" value="100" aria-label="Brightness" /></label>
+            <label class="cc-slider"><span data-ic="volume">Volume</span><input type="range" id="volRange" min="0" max="100" value="60" aria-label="Volume" /></label>
+          </div>
+          <div class="cc-tiles">
+            <button class="cc-mini" id="ccTimer" data-ic="timer"><b>Timer</b><small>Start 5 min</small></button>
+            <button class="cc-mini" id="ccCharge"><b>Charging</b><small id="ccChargeSub">Plugged in</small></button>
+            <button class="cc-mini" id="ccLockBtn" data-ic="lock"><b>Lock</b><small>Xz11 Ultra</small></button>
+          </div>
+          <div class="cc-foot"><span id="ccBattery">87% · 1 day left</span><span>ZeoNet 5G · Zeo OS 5.5</span></div>
+        </div>
+
+        <div class="dim" id="appShade" aria-hidden="true"></div>
         <button class="home-bar" id="homeBar" aria-label="Home"></button>
       </div>
     </div>
-  </div>
+    <div class="stage-caption">
+      <span class="cap-brand">Zeo Phone</span>
+      <span>Xz11 Ultra · Zeo OS 5.5</span>
+    </div>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="zeo.js"></script>
+  <script src="apps1.js"></script>
+  <script src="apps2.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

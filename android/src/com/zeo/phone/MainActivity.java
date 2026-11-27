@@ -1,4 +1,4 @@
-package com.nova.phonesim;
+package com.zeo.phone;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -10,7 +10,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 /**
- * Full-screen host for the Nova One phone simulator bundled in assets/.
+ * Full-screen host for the Zeo Phone (Xz11 Ultra) emulator bundled in assets/.
  * The hardware back button is forwarded into the simulator, which closes the
  * control center, then an open app, then locks the device; when it reports
  * nothing left to handle, the activity finishes.
