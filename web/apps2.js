@@ -74,6 +74,10 @@
   }
   var notes = Z.store.get('notes', defaultNotes());
   function saveNotes() { Z.store.set('notes', notes); }
+  Z.addNote = function (title, body) {
+    notes.unshift({ id: Date.now(), title: title || 'Shared', body: body || '', updated: Date.now() });
+    saveNotes();
+  };
   function when(ts) {
     var d = new Date(ts);
     try { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + Z.fmtTime(d); }
@@ -106,7 +110,8 @@
   }
   function openNote(root, note, focusTitle) {
     if (!note) return;
-    root.innerHTML = Z.head('', '<button class="icon-btn" id="delNote" aria-label="Delete note">' + icon('trash') + '</button>') +
+    root.innerHTML = Z.head('', '<button class="icon-btn" id="shareNote" aria-label="Share note">' + icon('share') + '</button>' +
+      '<button class="icon-btn" id="delNote" aria-label="Delete note">' + icon('trash') + '</button>') +
       '<div class="note-editor"><input id="noteTitle" placeholder="Title" value="' + esc(note.title) + '">' +
       '<textarea id="noteBody" placeholder="Start typing…">' + esc(note.body) + '</textarea></div>';
     var title = root.querySelector('#noteTitle'), body = root.querySelector('#noteBody'), t = null;
@@ -118,6 +123,10 @@
       e.stopPropagation(); commit();
       if (!note.title && !note.body.trim()) { notes = notes.filter(function (n) { return n.id !== note.id; }); saveNotes(); }
       renderNotes(root);
+    });
+    root.querySelector('#shareNote').addEventListener('click', function () {
+      commit();
+      Z.share({ title: note.title || 'Note', text: note.body });
     });
     root.querySelector('#delNote').addEventListener('click', function () {
       notes = notes.filter(function (n) { return n.id !== note.id; }); saveNotes(); renderNotes(root);
@@ -349,6 +358,13 @@
         return '<button class="wall-pick ' + (S.wall === w ? 'sel' : '') + '" data-wallpick="' + w + '" aria-label="' + w + '"><i style="background:' + wallCss(w) + '"></i></button>';
       }).join('') + '</div></div>' +
 
+      '<div class="section-label">Personal wallpaper</div><div class="set-group">' +
+      '<div class="set-row"><div class="set-main">Use a photo<div class="set-sub">Cropped to the Xz11 Ultra screen, stored on device</div></div>' +
+      '<label class="mini-btn solid" for="wallPhoto">Choose</label></div>' +
+      (Z.S.wallImg ? '<div class="set-row"><div class="set-main">Photo wallpaper<div class="set-sub">' + (Z.S.wall === 'custom' ? 'In use' : 'Saved') + '</div></div>' +
+        '<button class="mini-btn" id="wallClear">Remove</button></div>' : '') +
+      '<input type="file" id="wallPhoto" accept="image/*" hidden></div>' +
+
       '<div class="section-label">Liquid Glass</div><div class="set-group">' +
       '<div class="set-row"><div class="set-main">Frosted glass<div class="set-sub">Light material across the system</div></div>' +
       '<button class="toggle ' + (S.mode === 'frosted' ? 'on' : '') + '" id="modeToggle" aria-label="Frosted glass"></button></div>' +
@@ -356,6 +372,12 @@
       '<input type="range" id="glassRange" min="0" max="40" value="' + S.glass + '" aria-label="Glass intensity"></div>' +
       '<div class="set-row"><div class="set-main">Easy mode<div class="set-sub">Larger icons and labels</div></div>' +
       '<button class="toggle ' + (S.easy ? 'on' : '') + '" id="easyToggle" aria-label="Easy mode"></button></div></div>' +
+
+      '<div class="section-label">Sound &amp; feedback</div><div class="set-group">' +
+      '<div class="set-row"><div class="set-main">System sounds<div class="set-sub">Taps, notifications and the Zeila shutter</div></div>' +
+      '<button class="toggle ' + (S.sounds ? 'on' : '') + '" id="sndToggle" aria-label="System sounds"></button></div>' +
+      '<div class="set-row"><div class="set-main">Haptics<div class="set-sub">Vibration on supported devices</div></div>' +
+      '<button class="toggle ' + (S.haptics ? 'on' : '') + '" id="hapToggle" aria-label="Haptics"></button></div></div>' +
 
       '<div class="section-label">Connections</div><div class="set-group" id="connGroup">' +
       '<div class="set-row"><div class="set-main">Wi-Fi<div class="set-sub" id="wifiSub">' + (S.conn.wifi ? 'ZeoNet Home' : 'Off') + '</div></div>' +
@@ -371,6 +393,16 @@
       '<div class="set-row"><div class="set-main">Charge<div class="set-sub">67 W ZeoCharge · 50% in 18 min</div></div>' +
       '<button class="toggle ' + (S.charging ? 'on' : '') + '" id="chargeToggle" aria-label="Charging"></button></div>' +
       '<div class="set-row"><div class="set-main">Battery level</div><span class="set-value">' + S.battery + '%</span></div></div>' +
+
+      '<div class="section-label">Apps</div><div class="set-group">' +
+      '<div class="set-row"><div class="set-main">Zeo Store<div class="set-sub">' + Z.installedStoreApps().length + ' installed</div></div>' +
+      '<button class="mini-btn" id="openStore">Open</button></div>' +
+      Z.installedStoreApps().map(function (s) {
+        return '<div class="set-row"><div class="set-main">' + esc(s.name) + '<div class="set-sub">' + esc(s.desc) + '</div></div>' +
+          '<button class="mini-btn" data-uninstall="' + s.id + '">Remove</button></div>';
+      }).join('') +
+      '<div class="set-row"><div class="set-main">Guided tour<div class="set-sub">Replay the Zeo OS walkthrough</div></div>' +
+      '<button class="mini-btn" id="tourBtn">Start</button></div></div>' +
 
       '<div class="section-label">About</div><div class="set-group">' +
       '<div class="set-row"><div class="set-main">Chip</div><span class="set-value">ZTX 7900 Mobile</span></div>' +
@@ -419,7 +451,44 @@
       this.classList.toggle('on', Z.S.charging);
       Z.toast(Z.S.charging ? 'Charging · 67 W ZeoCharge' : 'Unplugged');
     });
+    root.querySelector('#sndToggle').addEventListener('click', function () {
+      Z.S.sounds = !Z.S.sounds; Z.store.set('sounds', Z.S.sounds);
+      this.classList.toggle('on', Z.S.sounds);
+      if (Z.S.sounds) Z.sound('success');
+      Z.toast(Z.S.sounds ? 'System sounds on' : 'System sounds off');
+    });
+    root.querySelector('#hapToggle').addEventListener('click', function () {
+      Z.S.haptics = !Z.S.haptics; Z.store.set('haptics', Z.S.haptics);
+      this.classList.toggle('on', Z.S.haptics);
+      Z.haptic(16);
+      Z.toast(Z.S.haptics ? 'Haptics on' : 'Haptics off');
+    });
+    root.querySelector('#wallPhoto').addEventListener('change', function () {
+      if (!this.files || !this.files[0]) return;
+      Z.setWallPhoto(this.files[0]);
+      setTimeout(function () { if (document.body.contains(root)) renderSettings(root); }, 900);
+    });
+    var wallClear = root.querySelector('#wallClear');
+    if (wallClear) wallClear.addEventListener('click', function () {
+      Z.clearWallPhoto(); renderSettings(root);
+    });
+    root.querySelector('#openStore').addEventListener('click', function () { Z.openApp('store'); });
+    root.querySelector('#tourBtn').addEventListener('click', function () {
+      Z.goHome(); setTimeout(function () { if (Z.startTour) Z.startTour(); }, 320);
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-uninstall]'), function (b) {
+      b.addEventListener('click', function () {
+        Z.uninstallStoreApp(b.getAttribute('data-uninstall'));
+        renderSettings(root);
+      });
+    });
     root.querySelector('#resetBtn').addEventListener('click', function () {
+      Z.installedStoreApps().map(function (s) { return s.id; }).forEach(function (id) { Z.uninstallStoreApp(id); });
+      Z.S.notifs = []; Z.S.tourDone = false; Z.S.wallImg = null; Z.S.sounds = true; Z.S.haptics = true;
+      Z.S.radio = null; Z.S.torch = false; Z.$('screen').classList.remove('torch-on');
+      ['notifs', 'installed', 'journal', 'tourDone', 'wallImg', 'sounds', 'haptics'].forEach(function (k) { Z.store.remove(k); });
+      if (Z.paintNotifs) Z.paintNotifs();
+      if (Z.buildHome) Z.buildHome();
       ['notes', 'wall', 'mode', 'glass', 'easy'].forEach(function (k) { Z.store.remove(k); });
       notes = Z.store.get('notes', defaultNotes());
       Z.S.wall = 'midnight'; Z.S.mode = 'dark'; Z.S.glass = 22; Z.S.easy = false;

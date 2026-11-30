@@ -1,9 +1,11 @@
 # Zeo Phone — Xz11 Ultra Emulator
 
 A browser-based emulator of the Zeo Phone Xz11 Ultra running Zeo OS 5.5.
-Liquid Glass UI, Zeo Island live activities, 16 apps, wallpapers, themes and
-working device interactions (calls, timers, playback, camera, notes…), all in
-plain HTML/CSS/JS with no build step.
+Liquid Glass UI, Zeo Island live activities, a notification shade, Spotlight
+search, Contacts, Calendar, the Zeo Store, a share sheet, sound and haptics,
+flashlight, custom photo wallpapers and a guided tour — plus 19 built-in apps,
+themes and working device interactions (calls, timers, playback, camera, notes…),
+all in plain HTML/CSS/JS with no build step.
 
 ## Run in a browser
 
@@ -31,4 +33,6 @@ The script bundles `web/` as assets and writes `ZeoPhone.apk` in the repo root.
 - `web/zeo.js` — shared namespace: icons, helpers, state, storage, toast
 - `web/apps1.js` — Photos, Music, ZecaLink, Phone, Messages, Zeila, Zeo AI
 - `web/apps2.js` — Health, Files, Notes, Wallet, Maps, Clock, Weather, Calculator, Settings
+- `web/apps3.js` — Contacts, Calendar, Zeo Store and its installable apps
+- `web/system.js` — notifications + shade, Spotlight, share sheet, guided tour, flashlight, photo wallpapers
 - `web/app.js` — system shell: theming, home, Zeo Island, navigation, switcher, control center, gestures

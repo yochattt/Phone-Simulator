@@ -68,7 +68,7 @@
           </div>
 
           <div class="lk-widgets">
-            <div class="glass w-card">
+            <div class="glass w-card" id="lkNextUp">
               <span class="w-k">Next up</span>
               <b>Zeo OS keynote</b>
               <small>Today · 10:00 · Zeo Hall</small>
@@ -86,16 +86,7 @@
             <div><b>Zeo AI</b><small>Two focus blocks before 18:00. Your day is clear.</small></div>
           </div>
 
-          <div class="lk-notifs">
-            <div class="glass notif">
-              <span class="nf-ico" style="background:linear-gradient(150deg,#43e08a,#0e9a58)" data-ic="message"></span>
-              <div><b>Messages <em>now</em></b><p>Maya: the new place on 5th 🙌</p></div>
-            </div>
-            <div class="glass notif slim">
-              <span class="nf-ico" style="background:linear-gradient(150deg,#5b9bff,#1a55ff)" data-ic="download"></span>
-              <div><b>Zeo OS 5.5 <em>ready</em></b><p>Liquid Glass, Zeo Island 2.0 and ZecaLink.</p></div>
-            </div>
-          </div>
+          <div class="lk-notifs" id="lockNotifs"></div>
 
           <div class="lk-bottom">
             <button class="lk-round" id="lkTorch" aria-label="Flashlight" data-ic="flashlight"></button>
@@ -118,6 +109,10 @@
               <small>Focus block in 20 min</small>
             </button>
           </div>
+          <button class="spot-pill glass" id="spotOpen">
+            <span class="sp-ico" data-ic="search"></span>
+            <span>Search apps, contacts, settings</span>
+          </button>
           <div class="app-grid" id="appGrid"></div>
           <div class="page-dots" aria-hidden="true"><i class="on"></i><i></i></div>
           <div class="dock glass" id="dock"></div>
@@ -150,12 +145,59 @@
             <label class="cc-slider"><span data-ic="volume">Volume</span><input type="range" id="volRange" min="0" max="100" value="60" aria-label="Volume" /></label>
           </div>
           <div class="cc-tiles">
+            <button class="cc-mini" id="ccTorch" data-ic="flashlight"><b>Flashlight</b><small id="ccTorchSub">Off</small></button>
             <button class="cc-mini" id="ccTimer" data-ic="timer"><b>Timer</b><small>Start 5 min</small></button>
             <button class="cc-mini" id="ccCharge"><b>Charging</b><small id="ccChargeSub">Plugged in</small></button>
             <button class="cc-mini" id="ccLockBtn" data-ic="lock"><b>Lock</b><small>Xz11 Ultra</small></button>
           </div>
           <div class="cc-foot"><span id="ccBattery">87% · 1 day left</span><span>ZeoNet 5G · Zeo OS 5.5</span></div>
         </div>
+
+        <!-- notification shade -->
+        <div class="shade" id="shade" aria-hidden="true">
+          <div class="shade-head">
+            <div class="shade-date"><b id="shadeTime">9:41</b><span id="shadeDay">Thursday, 27 November</span></div>
+            <button class="shade-clear" id="shadeClear">Clear all</button>
+            <button class="shade-close" id="shadeClose" aria-label="Close notifications">&times;</button>
+          </div>
+          <div class="shade-list" id="shadeList"></div>
+          <div class="shade-foot"><span>Zeo OS 5.5 · Notifications</span><span>Tap a card to open its app</span></div>
+        </div>
+
+        <!-- spotlight search -->
+        <div class="spot" id="spot" aria-hidden="true">
+          <div class="spot-backdrop" id="spotBackdrop"></div>
+          <div class="spot-panel">
+            <div class="spot-bar"><span class="sp-ico" data-ic="search"></span>
+              <input id="spotInput" placeholder="Search apps, contacts, settings" autocomplete="off" aria-label="Search Zeo OS">
+              <button class="spot-x" id="spotClose">Cancel</button>
+            </div>
+            <div class="spot-results" id="spotResults"></div>
+          </div>
+        </div>
+
+        <!-- share sheet -->
+        <div class="sheet-wrap" id="shareSheet" aria-hidden="true">
+          <div class="sheet">
+            <div class="sheet-grab" aria-hidden="true"></div>
+            <div class="sheet-head"><b id="shareTitle">Share</b><button id="shareClose">Cancel</button></div>
+            <div class="share-preview" id="sharePreview"></div>
+            <div class="share-targets" id="shareTargets"></div>
+          </div>
+        </div>
+
+        <!-- guided tour -->
+        <div class="tour" id="tour" aria-hidden="true">
+          <div class="tour-ring" id="tourRing"></div>
+          <div class="tour-tip" id="tourTip">
+            <b id="tourTitle">Welcome to Zeo OS</b>
+            <p id="tourText"></p>
+            <div class="tour-nav"><button id="tourSkip">Skip</button><span id="tourCount">1 / 5</span><button class="tour-next" id="tourNext">Next</button></div>
+          </div>
+        </div>
+
+        <!-- flashlight -->
+        <div class="torch" id="torch" aria-hidden="true"><button class="torch-off" id="torchOff">Turn off flashlight</button></div>
 
         <div class="dim" id="appShade" aria-hidden="true"></div>
         <button class="home-bar" id="homeBar" aria-label="Home"></button>
@@ -170,6 +212,8 @@
   <script src="zeo.js"></script>
   <script src="apps1.js"></script>
   <script src="apps2.js"></script>
+  <script src="apps3.js"></script>
+  <script src="system.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

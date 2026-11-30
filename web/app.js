@@ -22,6 +22,7 @@
     screen.style.setProperty('--tint', a.a);
     screen.style.setProperty('--tint2', a.b);
     screen.style.setProperty('--blur', Z.S.glass + 'px');
+    screen.style.setProperty('--wall-img', Z.S.wallImg ? 'url(' + Z.S.wallImg + ')' : 'none');
     screen.classList.toggle('easy', !!Z.S.easy);
     Z.store.set('wall', Z.S.wall);
     Z.store.set('mode', Z.S.mode);
@@ -71,13 +72,16 @@
   function tile(a) {
     return '<button class="app-tile" data-app="' + a.id + '">' +
       '<span class="app-icon" style="background:' + a.color + '">' + Z.icon(a.icon) + '</span>' +
+      '<span class="badge" aria-hidden="true"></span>' +
       '<span class="app-name">' + Z.esc(a.name) + '</span></button>';
   }
   function buildHome() {
     var grid = Z.APPS.filter(function (a) { return DOCK.indexOf(a.id) === -1; });
     $('appGrid').innerHTML = grid.map(tile).join('');
     $('dock').innerHTML = DOCK.map(function (id) { return tile(appById(id)); }).join('');
+    if (Z.paintNotifs) Z.paintNotifs();
   }
+  Z.buildHome = buildHome;
 
   /* ------------------------------------------------------------- Zeo Island */
   function islandCfg() {
@@ -125,6 +129,26 @@
         sub: S.nav.eta + ' · ' + S.nav.km, icon: 'map', action: 'Open', app: 'maps',
         foot: 'Route live on Zeo Island', meta: 'Zeo City', bar: 0
       };
+    }
+    if (S.radio) {
+      return {
+        key: 'radio-' + S.radio.name, kind: 'radio', kicker: 'Radio · live', title: S.radio.name,
+        sub: S.radio.sub, icon: 'radio', action: 'Open', app: 'radio',
+        foot: 'Streaming over ZeoNet', meta: 'Zeo Radio', bar: 100
+      };
+    }
+    if (Z.nextEvent) {
+      var nx = Z.nextEvent();
+      if (nx && nx.at - Date.now() < 90 * 60000) {
+        var mins = Math.round((nx.at - Date.now()) / 60000);
+        return {
+          key: 'event-' + nx.ev.id, kind: 'event', kicker: 'Calendar · up next', title: nx.ev.title,
+          sub: (mins <= 0 ? 'Happening now' : 'In ' + mins + ' min') + ' · ' + nx.ev.place,
+          icon: 'calendar', action: 'Agenda', app: 'calendar',
+          foot: 'From your calendar', meta: Z.fmtTime(new Date(nx.at)),
+          bar: Math.max(4, Math.min(100, 100 - Math.max(0, mins) * 1.1))
+        };
+      }
     }
     return null;
   }
@@ -192,6 +216,7 @@
   Z.openApp = function (id) {
     var app = appById(id);
     if (!app) return;
+    Z.sound('open');
     if (Z.S.locked) unlock();
     Z.S.app = id;
     renderApp(app);
@@ -212,6 +237,7 @@
     if (!Z.S.locked) return;
     Z.S.locked = false;
     screen.classList.add('unlocked');
+    if (Z.maybeTour) Z.maybeTour();
   }
   Z.unlock = unlock;
   Z.lockDevice = function () {
@@ -233,6 +259,7 @@
     $('controlCenter').setAttribute('aria-hidden', 'true');
   }
   Z.closeCC = closeCC;
+  Z.openCC = openCC;
 
   /* ------------------------------------------------------------- switcher */
   function buildSwitcher() {
@@ -282,8 +309,11 @@
     $('lockTime').textContent = t;
     $('homeTime').textContent = t;
     $('lockDate').textContent = Z.longDate(d);
+    $('shadeTime').textContent = t;
+    $('shadeDay').textContent = Z.longDate(d);
 
     if (Z.paintClock) Z.paintClock();
+    if (Z.paintNextUp) Z.paintNextUp();
     if (Z.call) Z.paintCall();
 
     if (Z.S.timer && Date.now() >= Z.S.timer.end) {
@@ -327,19 +357,34 @@
     lock.addEventListener('pointerup', endDrag);
     lock.addEventListener('pointercancel', endDrag);
     $('lockHint').addEventListener('click', function () { unlock(); });
-    $('lkTorch').addEventListener('click', function () { Z.toast('Flashlight on · rear LED'); });
+    $('lkTorch').addEventListener('click', function () { Z.toggleTorch(); });
     $('lkCam').addEventListener('click', function () { Z.openApp('zeila'); });
 
     /* home + dock apps */
     function openFromTile(e) {
       var t = e.target.closest('[data-app]');
-      if (t) Z.openApp(t.getAttribute('data-app'));
+      if (t) { Z.feedback(); Z.openApp(t.getAttribute('data-app')); }
     }
     $('home').addEventListener('click', openFromTile);
     $('aiHint').addEventListener('click', function () { Z.openApp('ai'); });
 
-    /* status bar: control center */
-    $('statusbar').addEventListener('click', function () {
+    /* home: pull down for notifications */
+    var hStart = null;
+    $('home').addEventListener('pointerdown', function (e) { hStart = { x: e.clientX, y: e.clientY }; });
+    $('home').addEventListener('pointerup', function (e) {
+      if (!hStart) return;
+      var dy = e.clientY - hStart.y, dx = Math.abs(e.clientX - hStart.x);
+      hStart = null;
+      if (dy > 70 && dx < 60 && !Z.S.app) Z.openShade();
+    });
+
+    /* status bar: pull down for notifications, tap for control center */
+    var sbY = null;
+    $('statusbar').addEventListener('pointerdown', function (e) { sbY = e.clientY; });
+    $('statusbar').addEventListener('pointerup', function (e) {
+      var dy = sbY === null ? 0 : e.clientY - sbY;
+      sbY = null;
+      if (dy > 26) { Z.openShade(); return; }
       if (Z.S.ccOpen) closeCC(); else openCC();
     });
     $('ccClose').addEventListener('click', closeCC);
@@ -410,6 +455,7 @@
     });
 
     window.phoneBack = function () {
+      if (Z.systemBack && Z.systemBack()) return true;
       if (Z.S.ccOpen) { closeCC(); return true; }
       if (screen.classList.contains('switcher-open')) { closeSwitcher(); return true; }
       if (island.classList.contains('open')) { closeIsland(); return true; }
@@ -438,7 +484,12 @@
     Z.S.accent = Z.store.get('accent', 0);
     Z.S.glass = Z.store.get('glass', 22);
     Z.S.easy = Z.store.get('easy', false);
-    if (!Z.WALLS[Z.WALLS.indexOf(Z.S.wall)]) Z.S.wall = 'midnight';
+    Z.S.sounds = Z.store.get('sounds', true);
+    Z.S.haptics = Z.store.get('haptics', true);
+    Z.S.wallImg = Z.store.get('wallImg', null);
+    Z.S.tourDone = Z.store.get('tourDone', false);
+    if (Z.S.wall === 'custom' && !Z.S.wallImg) Z.S.wall = 'midnight';
+    if (Z.S.wall !== 'custom' && !Z.WALLS[Z.WALLS.indexOf(Z.S.wall)]) Z.S.wall = 'midnight';
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-ic]'), function (el) {
       if (!el.querySelector('svg')) el.insertAdjacentHTML('afterbegin', Z.icon(el.getAttribute('data-ic')));
@@ -449,6 +500,7 @@
     applyBrightness();
     paintBattery();
     updateConn();
+    if (Z.paintNotifs) Z.paintNotifs();
     Z.refreshIsland();
     tick();
     setInterval(tick, 1000);

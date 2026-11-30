@@ -69,7 +69,17 @@ window.ZEO = (function () {
     chip: '<rect x="7" y="7" width="10" height="10" rx="2.4"/><path d="M10 3.4v3.6M14 3.4v3.6M10 17v3.6M14 17v3.6M3.4 10H7M3.4 14H7M17 10h3.6M17 14h3.6"/>',
     watch: '<rect x="7" y="6.4" width="10" height="11.2" rx="3"/><path d="M9.4 6.4 9.8 3h4.4l.4 3.4M9.4 17.6l.4 3.4h4.4l.4-3.4"/>',
     tablet: '<rect x="3.6" y="4.4" width="16.8" height="15.2" rx="2.6"/><circle cx="12" cy="17" r=".9" fill="currentColor"/>',
-    laptop: '<rect x="4.4" y="5" width="15.2" height="10" rx="2"/><path d="M2.6 19h18.8"/>'
+    laptop: '<rect x="4.4" y="5" width="15.2" height="10" rx="2"/><path d="M2.6 19h18.8"/>',
+    bell: '<path d="M6.4 16.4V11a5.6 5.6 0 0 1 11.2 0v5.4l1.6 2H4.8z"/><path d="M9.8 19.4a2.3 2.3 0 0 0 4.4 0"/>',
+    user: '<circle cx="12" cy="8.2" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>',
+    calendar: '<rect x="3.6" y="5.4" width="16.8" height="15" rx="3"/><path d="M8 3.4v4M16 3.4v4M3.6 10.4h16.8"/>',
+    radio: '<circle cx="12" cy="13.6" r="3"/><path d="M7.8 9.4a6 6 0 0 0 0 8.4M16.2 9.4a6 6 0 0 1 0 8.4M5.2 6.8a9.6 9.6 0 0 0 0 13.6M18.8 6.8a9.6 9.6 0 0 1 0 13.6"/>',
+    mic: '<rect x="9" y="3.6" width="6" height="10.4" rx="3"/><path d="M5.8 11.4a6.2 6.2 0 0 0 12.4 0M12 17.6V21M8.6 21h6.8"/>',
+    book: '<path d="M5.2 4.4h11.2A2.4 2.4 0 0 1 18.8 6.8v13H7.6a2.4 2.4 0 0 1-2.4-2.4z"/><path d="M5.2 17.4h13.6M8.4 8.2h6.4"/>',
+    zen: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.6a4.4 4.4 0 0 0 0 8.8 4.4 4.4 0 0 0 0-8.8Z"/>',
+    share: '<path d="M12 15.6V4.4M8 8.4 12 4.4l4 4"/><path d="M5.6 12.4v5.2A2.4 2.4 0 0 0 8 20h8a2.4 2.4 0 0 0 2.4-2.4v-5.2"/>',
+    store: '<path d="M5 8.4h14l-1 11.2H6z"/><path d="M9 8.4V6.8a3 3 0 0 1 6 0v1.6"/>',
+    copy: '<rect x="8.4" y="8.4" width="11" height="11" rx="2.4"/><path d="M15.6 8.4V6.8a2.4 2.4 0 0 0-2.4-2.4H6.8a2.4 2.4 0 0 0-2.4 2.4v6.4a2.4 2.4 0 0 0 2.4 2.4h1.6"/>'
   };
   Z.icon = function (name) {
     var d = P[name];
@@ -113,7 +123,9 @@ window.ZEO = (function () {
     locked: true, app: null, battery: 87, charging: false, bright: 100, vol: 60,
     wall: 'midnight', mode: 'dark', glass: 22, easy: false, accent: 0,
     conn: { wifi: true, bt: false, airplane: false, dnd: false },
-    timer: null, nav: null, handoff: null, ccOpen: false
+    timer: null, nav: null, handoff: null, ccOpen: false,
+    notifs: [], torch: false, sounds: true, haptics: true,
+    wallImg: null, radio: null, tourDone: false
   };
   Z.TRACKS = [
     { t: 'Midnight Fabric', a: 'Zeo Sessions', d: 214, c: ['#1a3a8a', '#6b3bd6', '#0f8f7a'], g: 'MF' },
@@ -127,6 +139,104 @@ window.ZEO = (function () {
   Z.call = null;
 
   /* ------------------------------------------------------------- toast */
+  /* ------------------------------------------------------------- contacts */
+  Z.CONTACTS = [
+    { id: 'maya', name: 'Maya Chen', number: '555 0134', tag: 'Zeo Design', color: 'linear-gradient(150deg,#5b9bff,#8a5bff)' },
+    { id: 'dad', name: 'Dad', number: '555 0199', tag: 'Family', color: 'linear-gradient(150deg,#3ddc84,#0f8f4a)' },
+    { id: 'lena', name: 'Lena Voss', number: '555 0177', tag: 'Zeo Music', color: 'linear-gradient(150deg,#ff9a56,#ff4f8b)' },
+    { id: 'kai', name: 'Kai Ortiz', number: '555 0108', tag: 'Zeca Studio', color: 'linear-gradient(150deg,#34e0ff,#2f7bff)' },
+    { id: 'support', name: 'Zeca Support', number: '555 0100', tag: 'Support', color: 'linear-gradient(150deg,#ff9a56,#ff4f8b)' }
+  ];
+  Z.initials = function (n) {
+    return String(n || '').split(' ').map(function (p) { return p[0] || ''; }).join('').slice(0, 2).toUpperCase();
+  };
+  function digits(s) { return String(s || '').replace(/[^0-9+]/g, ''); }
+  Z.contactByNumber = function (num) {
+    var d = digits(num), found = null;
+    Z.CONTACTS.forEach(function (c) { if (digits(c.number) === d) found = c; });
+    return found;
+  };
+  Z.contactByName = function (name) {
+    var found = null;
+    Z.CONTACTS.forEach(function (c) { if (c.name === name) found = c; });
+    return found;
+  };
+
+  /* ------------------------------------------------------------- calendar */
+  Z.EVENTS = [
+    { id: 1, title: 'Zeo OS keynote', place: 'Zeo Hall · Gate B', start: 10 * 60, dur: 60 },
+    { id: 2, title: 'Design review with Maya', place: 'Zeca Studio', start: 13 * 60 + 30, dur: 45 },
+    { id: 3, title: 'Focus block', place: 'Quiet room · 18th floor', start: 18 * 60, dur: 90 }
+  ];
+  Z.eventAt = function (ev, dayOffset) {
+    var d = new Date();
+    d.setDate(d.getDate() + (dayOffset || 0));
+    d.setHours(Math.floor(ev.start / 60), ev.start % 60, 0, 0);
+    return d;
+  };
+  Z.nextEvent = function () {
+    var now = Date.now(), best = null;
+    Z.EVENTS.forEach(function (ev) {
+      var at = Z.eventAt(ev).getTime(), end = at + ev.dur * 60000;
+      if (end > now && (!best || at < best.at)) best = { ev: ev, at: at, end: end };
+    });
+    if (!best) {
+      var first = Z.EVENTS[0], at = Z.eventAt(first, 1).getTime();
+      best = { ev: first, at: at, end: at + first.dur * 60000 };
+    }
+    return best;
+  };
+  Z.eventWhen = function (nx) {
+    var mins = Math.round((nx.at - Date.now()) / 60000);
+    if (mins <= 0) return 'Now';
+    if (mins < 60) return 'in ' + mins + ' min';
+    return 'at ' + Z.fmtTime(new Date(nx.at));
+  };
+
+  /* ------------------------------------------------------------- sound + haptics */
+  var ac = null;
+  function audio() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!ac) ac = new C();
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+  var TONES = {
+    tap: [760, .055, .028], open: [520, .09, .032], notify: [660, .18, .05],
+    success: [880, .16, .045], shutter: [1240, .07, .04], error: [200, .16, .04]
+  };
+  Z.sound = function (kind) {
+    if (!Z.S.sounds) return;
+    var c = audio(); if (!c) return;
+    var t = TONES[kind] || TONES.tap;
+    try {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = t[0];
+      g.gain.setValueAtTime(t[2], c.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t[1]);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + t[1] + .02);
+      if (kind === 'notify' || kind === 'success') {
+        var o2 = c.createOscillator(), g2 = c.createGain();
+        o2.type = 'sine'; o2.frequency.value = t[0] * 1.5;
+        g2.gain.setValueAtTime(t[2], c.currentTime + t[1] * .5);
+        g2.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t[1] * 1.6);
+        o2.connect(g2); g2.connect(c.destination);
+        o2.start(c.currentTime + t[1] * .5); o2.stop(c.currentTime + t[1] * 1.7);
+      }
+    } catch (e) {}
+  };
+  Z.haptic = function (ms) {
+    if (!Z.S.haptics) return;
+    try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {}
+  };
+  Z.feedback = function () { Z.sound('tap'); Z.haptic(8); };
+
+  Z.share = function (payload) { if (Z.openShare) Z.openShare(payload); };
+
   var tt;
   Z.toast = function (msg) {
     var el = Z.$('toast'); if (!el) return;

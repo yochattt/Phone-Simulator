@@ -81,12 +81,16 @@
         return '<button class="photo" data-photo="' + i + '"><img src="' + it.src + '" alt="' + esc(it.name) + '"></button>';
       }).join('') + '</div><div class="photo-note"><span>Zeo AI organized · ' + items.length + ' items</span><span>Xz11 Ultra</span></div></div>' +
       '<div class="viewer" id="viewer"><div class="viewer-bar"><button class="icon-btn" id="viewerBack" aria-label="Close">' + icon('left') + '</button>' +
-      '<span class="viewer-title" id="viewerTitle"></span></div><img id="viewerImg" alt=""><div class="viewer-foot"><span id="viewerWhen"></span><span>Zeila 8K · Spatial</span></div></div>';
+      '<span class="viewer-title" id="viewerTitle"></span>' +
+      '<button class="icon-btn" id="viewerShare" aria-label="Share" style="margin-left:auto">' + icon('share') + '</button></div>' +
+      '<img id="viewerImg" alt=""><div class="viewer-foot"><span id="viewerWhen"></span><span>Zeila 8K · Spatial</span></div></div>';
 
     var viewer = root.querySelector('#viewer');
+    var current = items[0];
     root.querySelector('.photo-grid').addEventListener('click', function (e) {
       var b = e.target.closest('[data-photo]'); if (!b) return;
       var it = items[+b.getAttribute('data-photo')];
+      current = it;
       root.querySelector('#viewerImg').src = it.src;
       root.querySelector('#viewerImg').alt = it.name;
       root.querySelector('#viewerTitle').textContent = it.name;
@@ -94,6 +98,9 @@
       viewer.classList.add('on');
     });
     root.querySelector('#viewerBack').addEventListener('click', function () { viewer.classList.remove('on'); });
+    root.querySelector('#viewerShare').addEventListener('click', function () {
+      Z.share({ title: current.name, text: 'From Zeila on the Xz11 Ultra · ' + current.when });
+    });
   }
 
   /* ------------------------------------------------------------- music */
@@ -202,8 +209,9 @@
   function initialsOf(n) { return n.split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase(); }
 
   function renderPhone(root) {
-    root.innerHTML = Z.head('Phone', '<button class="icon-btn" id="logBtn" aria-label="Recents">' + icon('clock') + '</button>') +
-      '<div class="phone-body"><div class="dial-readout" id="dialReadout">&nbsp;</div>' +
+    root.innerHTML = Z.head('Phone', '<button class="icon-btn" id="contactBtn" aria-label="Contacts">' + icon('user') + '</button>' +
+      '<button class="icon-btn" id="logBtn" aria-label="Recents">' + icon('clock') + '</button>') +
+      '<div class="phone-body"><div class="dial-readout" id="dialReadout">&nbsp;</div><div class="dial-name" id="dialName"></div>' +
       '<div class="keypad">' + KEYS.map(function (k) {
         return '<button class="key" data-key="' + k[0] + '">' + k[0] + (k[1] ? '<span>' + k[1] + '</span>' : '') + '</button>';
       }).join('') + '</div>' +
@@ -219,11 +227,14 @@
     function paint() {
       readout.innerHTML = dial || '&nbsp;';
       readout.style.fontSize = dial.length > 11 ? '22px' : '32px';
+      var c = Z.contactByNumber(dial);
+      root.querySelector('#dialName').textContent = c ? c.name + ' · ' + c.tag : '';
     }
     paint();
 
     root.querySelector('.keypad').addEventListener('click', function (e) {
       var b = e.target.closest('.key'); if (!b) return;
+      Z.sound('tap'); Z.haptic(6);
       if (dial.length < 15) { dial += b.getAttribute('data-key'); paint(); }
     });
     root.querySelector('#delBtn').addEventListener('click', function () { dial = dial.slice(0, -1); paint(); });
@@ -239,23 +250,25 @@
     }
     root.querySelector('#endCall').addEventListener('click', function () {
       RECENTS.unshift({ name: Z.call ? Z.call.name : 'Unknown', number: Z.call ? Z.call.number : '', type: 'out', time: 'Just now' });
+      if (Z.call) Z.notify({ app: 'phone', title: 'Call ended', body: Z.call.name + ' · ' + Z.fmtTrack((Date.now() - Z.call.start) / 1000) });
       Z.endCall(); root.querySelector('#callScreen').classList.remove('on');
       renderPhone(root);
     });
     root.querySelector('#callBtn').addEventListener('click', function () {
       var num = dial || '555 0100';
-      var known = null;
-      RECENTS.forEach(function (r) { if (r.number === num) known = r.name; });
-      Z.startCall(known || 'Unknown caller', num);
+      var known = Z.contactByNumber(num);
+      Z.startCall(known ? known.name : 'Unknown caller', num);
       dial = ''; paint(); showCall();
     });
+    root.querySelector('#contactBtn').addEventListener('click', function () { Z.openApp('contacts'); });
 
     function openLog() {
       root.innerHTML = Z.head('Recents', '<button class="icon-btn" id="keypadBtn" aria-label="Keypad">' + icon('phone') + '</button>') +
         '<div class="app-body"><div class="list">' + RECENTS.map(function (r) {
           var arrow = r.type === 'missed' ? 'Missed' : (r.type === 'in' ? 'Incoming' : 'Outgoing');
-          return '<button class="row" data-num="' + esc(r.number) + '" data-name="' + esc(r.name) + '">' +
-            '<span class="avatar" style="background:linear-gradient(150deg,#5b9bff,#8a5bff)">' + initialsOf(r.name) + '</span>' +
+          var known = Z.contactByNumber(r.number);
+          return '<button class="row" data-num="' + esc(r.number) + '" data-name="' + esc(known ? known.name : r.name) + '">' +
+            '<span class="avatar" style="background:' + (known ? known.color : 'linear-gradient(150deg,#5b9bff,#8a5bff)') + '">' + initialsOf(known ? known.name : r.name) + '</span>' +
             '<span class="row-main"><span class="row-title">' + esc(r.name) + '</span><span class="row-sub">' + arrow + ' · ' + esc(r.number) + '</span></span>' +
             '<span class="row-meta">' + esc(r.time.split(' · ')[0]) + '</span></button>';
         }).join('') + '</div></div>';
@@ -274,6 +287,7 @@
 
   Z.startCall = function (name, number) {
     Z.call = { name: name, number: number, start: Date.now() };
+    Z.sound('open'); Z.haptic(10);
     Z.refreshIsland();
   };
   Z.endCall = function () { Z.call = null; Z.refreshIsland(); };
@@ -299,6 +313,13 @@
   ];
   var REPLIES = ['sounds good 👍', 'on my way!', 'perfect, see you there', 'let me check and get back to you',
     'nice one 🙌', 'omw in 10', 'Zeo Island is showing our route'];
+
+  Z.shareToMessages = function (text) {
+    var th = THREADS[0];
+    if (!th) return null;
+    th.msgs.push({ me: true, t: text });
+    return th.name;
+  };
 
   function renderMessages(root) {
     root.innerHTML = Z.head('Messages') + '<div class="app-body"><div class="list" id="threads">' +
@@ -344,11 +365,14 @@
       var typing = document.createElement('div');
       typing.className = 'bubble typing'; typing.textContent = '…';
       bubbles.appendChild(typing); bubbles.scrollTop = bubbles.scrollHeight;
+      Z.sound('tap'); Z.haptic(8);
       setTimeout(function () {
         if (!document.body.contains(bubbles)) return;
         typing.remove();
-        th.msgs.push({ me: false, t: REPLIES[Math.floor(Math.random() * REPLIES.length)] });
+        var reply = REPLIES[Math.floor(Math.random() * REPLIES.length)];
+        th.msgs.push({ me: false, t: reply });
         paint();
+        Z.notify({ app: 'messages', title: th.name, body: reply });
       }, 900 + Math.random() * 700);
     });
     setTimeout(function () { var i = root.querySelector('#msgInput'); if (i) i.focus(); }, 280);
@@ -453,6 +477,7 @@
     });
     root.querySelector('#camThumb').addEventListener('click', function () { Z.openApp('photos'); });
     root.querySelector('#shutter').addEventListener('click', function () {
+      Z.sound('shutter'); Z.haptic(12);
       var flash = root.querySelector('#camFlash');
       flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
       var src = cv.toDataURL('image/jpeg', .85);
